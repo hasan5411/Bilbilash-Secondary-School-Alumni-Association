@@ -44,6 +44,25 @@ const bdMobileNumber = (name) => {
 
 export const env = {
   port: parseInt(process.env.PORT, 10) || 5000,
+  // Web Push (standards-based, VAPID). OPTIONAL: with no key pair the API keeps
+  // working and push endpoints report "not configured".
+  //   VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY  — one pair shared by EVERY backend
+  //     the frontend can reach (preview + production). Private key: Render env
+  //     only — never VITE_*, never the database, never Git.
+  //   VAPID_SUBJECT — contact for the push service ('mailto:…' or https URL).
+  //   PUSH_ENABLED=0 — kill switch (subscriptions kept, nothing sent).
+  //   PUSH_DRY_RUN=1 — record nothing, send nothing (local experiments).
+  push: {
+    publicKey: (process.env.VAPID_PUBLIC_KEY || '').trim(),
+    privateKey: (process.env.VAPID_PRIVATE_KEY || '').trim(),
+    subject: (process.env.VAPID_SUBJECT || 'mailto:admin@localhost').trim(),
+    enabled: process.env.PUSH_ENABLED !== '0',
+    dryRun: process.env.PUSH_DRY_RUN === '1',
+    concurrency: Math.max(1, parseInt(process.env.PUSH_CONCURRENCY, 10) || 10),
+    sendTimeoutMs: Math.max(1000, parseInt(process.env.PUSH_SEND_TIMEOUT_MS, 10) || 5000),
+    dispatchDeadlineMs: Math.max(1000, parseInt(process.env.PUSH_DISPATCH_DEADLINE_MS, 10) || 15000),
+    maxBroadcastRecipients: Math.max(1, parseInt(process.env.PUSH_MAX_BROADCAST_RECIPIENTS, 10) || 2000),
+  },
   // Allowed browser origins for CORS (comma-separated). Defaults keep local
   // development working; production MUST set CORS_ORIGINS to the deployed
   // frontend origin(s), e.g. https://bilbilash.example.com.
@@ -167,5 +186,18 @@ if (env.email.provider && !['resend', 'brevo', 'sendgrid'].includes(env.email.pr
   console.error(
     `[config] EMAIL_PROVIDER="${env.email.provider}" is not supported. Use one of: resend, brevo, sendgrid.`
   );
+  process.exit(1);
+}
+
+// A half-configured push setup (only one VAPID key) would make every send fail
+// at runtime; refuse to start with an actionable message instead. Also validate
+// the subject format web-push requires ('mailto:…' or https URL).
+const pushKeys = [env.push.publicKey, env.push.privateKey].filter(Boolean).length;
+if (pushKeys === 1) {
+  console.error('[config] VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set together (or both left empty).');
+  process.exit(1);
+}
+if (pushKeys === 2 && !/^(mailto:[^\s]+|https:\/\/[^\s]+)$/.test(env.push.subject)) {
+  console.error('[config] VAPID_SUBJECT must be a mailto: address or an https:// URL.');
   process.exit(1);
 }

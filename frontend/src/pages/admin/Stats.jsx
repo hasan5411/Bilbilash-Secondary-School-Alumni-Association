@@ -51,6 +51,7 @@ export default function Stats() {
             <Link to="/admin/teachers" className="rounded-xl bg-white p-5 font-semibold text-ink shadow-sm ring-1 ring-line transition hover:shadow-md">🎓 Manage teachers →</Link>
             <Link to="/admin/ideas" className="rounded-xl bg-white p-5 font-semibold text-ink shadow-sm ring-1 ring-line transition hover:shadow-md">💡 Manage Vision & Ideas →</Link>
             <Link to="/admin/help" className="rounded-xl bg-white p-5 font-semibold text-ink shadow-sm ring-1 ring-line transition hover:shadow-md">🤝 Manage Help Requests →</Link>
+            <Link to="/admin/push" className="rounded-xl bg-white p-5 font-semibold text-ink shadow-sm ring-1 ring-line transition hover:shadow-md">🔔 Push notifications & broadcasts →</Link>
           </div>
         </>
       )}

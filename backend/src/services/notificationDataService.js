@@ -3,7 +3,7 @@ import { forbidden, notFound } from '../utils/errors.js';
 
 const LIST_SELECT = `
   SELECT notification_id, title, message, type, related_entity_type, related_entity_id,
-         actor_user_id, is_read, read_at, created_at
+         actor_user_id, url, campaign_id, is_read, read_at, created_at
     FROM notifications`;
 
 /**

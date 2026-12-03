@@ -40,6 +40,7 @@ import AdminNoticesManage from './pages/admin/NoticesManage.jsx';
 import AdminTeachersManage from './pages/admin/TeachersManage.jsx';
 import AdminIdeasManage from './pages/admin/IdeasManage.jsx';
 import AdminHelpManage from './pages/admin/HelpManage.jsx';
+import AdminPushManage from './pages/admin/PushManage.jsx';
 import Stats from './pages/admin/Stats.jsx';
 
 function Navbar() {
@@ -158,6 +159,7 @@ export default function App() {
                 already gated by isAdmin exactly as before. */}
             <Route path="/admin/ideas" element={<RequireRole min="ADMIN"><AdminIdeasManage /></RequireRole>} />
             <Route path="/admin/help" element={<RequireRole min="ADMIN"><AdminHelpManage /></RequireRole>} />
+            <Route path="/admin/push" element={<RequireRole min="ADMIN"><AdminPushManage /></RequireRole>} />
 
             <Route path="*" element={<div className="py-20 text-center text-slate-500">Page not found</div>} />
           </Routes>

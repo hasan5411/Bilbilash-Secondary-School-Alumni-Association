@@ -1,4 +1,6 @@
 import { query } from '../db/pool.js';
+import { buildNotificationUrl } from './notificationUrlService.js';
+import { dispatchForNotifications } from './pushService.js';
 
 /**
  * Centralized notification service.
@@ -52,6 +54,8 @@ export const NOTIFICATION_TYPES = {
   // Monthly contribution management
   CONTRIBUTION_SETUP: 'contribution_setup',
   CONTRIBUTION_UPDATED: 'contribution_updated',
+  // Admin push broadcast (in-app copy of a broadcast, grouped by campaign_id)
+  ADMIN_BROADCAST: 'admin_broadcast',
 };
 
 /** Types used before the centralized system (kept valid for historical + compatibility call sites). */
@@ -101,25 +105,42 @@ async function recentDuplicateRecipients({ type, entityType, entityId }) {
   return new Set(rows.map((r) => Number(r.recipient_id)));
 }
 
-async function insertRows(rows) {
+/**
+ * Insert notification rows (chunked) and return the created ids paired with
+ * their recipient. `rows` items: recipientId, title, message, type,
+ * entityType?, entityId?, actorId?, campaignId?, url?.
+ * Exported so the admin broadcast can create its in-app copies identically.
+ */
+export async function insertNotificationRows(rows) {
+  const inserted = [];
   for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
     const chunk = rows.slice(i, i + INSERT_CHUNK);
     // Parameterised INSERT: the translator only rewrites `?` placeholders, so
     // build explicit placeholder groups instead of a VALUES-list shortcut.
-    const placeholders = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?)').join(', ');
+    const placeholders = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
     const values = chunk.flatMap((r) => [
       Number(r.recipientId), clip(r.title, 150), clip(r.message, 500), r.type,
       r.entityType ? clip(r.entityType, 30) : null,
       r.entityId != null ? Number(r.entityId) : null,
       r.actorId != null ? Number(r.actorId) : null,
+      r.campaignId || null,
+      r.url ? clip(r.url, 500) : null,
     ]);
-    await query(
+    const res = await query(
       `INSERT INTO notifications
-         (recipient_id, title, message, type, related_entity_type, related_entity_id, actor_user_id)
-       VALUES ${placeholders}`,
+         (recipient_id, title, message, type, related_entity_type, related_entity_id, actor_user_id, campaign_id, url)
+       VALUES ${placeholders}
+       RETURNING notification_id, recipient_id`,
       values
     );
+    for (const row of res.rows || []) {
+      inserted.push({
+        notification_id: Number(row.notification_id),
+        recipient_id: Number(row.recipient_id),
+      });
+    }
   }
+  return inserted;
 }
 
 /**
@@ -128,17 +149,47 @@ async function insertRows(rows) {
  */
 async function fanOut(recipientIds, options) {
   try {
-    const { type, title, message, entityType = null, entityId = null, actorId = null } = options || {};
+    const {
+      type, title, message, entityType = null, entityId = null, actorId = null,
+      url = null, campaignId = null,
+    } = options || {};
     if (!recipientIds?.length) return { created: 0 };
     if (!KNOWN_TYPES.has(type)) throw new Error(`Unknown notification type: ${type}`);
 
     const dupes = await recentDuplicateRecipients({ type, entityType, entityId });
-    const rows = recipientIds
-      .filter((id) => !dupes.has(Number(id)))
-      .map((recipientId) => ({ recipientId, title, message, type, entityType, entityId, actorId }));
+    const targetUrl = url || buildNotificationUrl({ type, entityType, entityId });
+    const rows = [...new Set(recipientIds.map(Number))]
+      .filter((id) => !dupes.has(id))
+      .map((recipientId) => ({ recipientId, title, message, type, entityType, entityId, actorId, url: targetUrl, campaignId }));
     if (!rows.length) return { created: 0 };
-    await insertRows(rows);
-    return { created: rows.length };
+
+    const inserted = await insertNotificationRows(rows);
+
+    // Push is a delivery channel, not a second notification system: dispatch
+    // after the rows are committed, bounded and non-blocking so a push problem
+    // can never slow down or fail the business action that produced them.
+    if (inserted.length) {
+      const byRecipient = new Map(rows.map((r) => [Number(r.recipientId), r]));
+      const payloads = inserted.map((ins) => {
+        const meta = byRecipient.get(ins.recipient_id) || {};
+        return {
+          notification_id: ins.notification_id,
+          recipient_id: ins.recipient_id,
+          type: meta.type,
+          title: meta.title,
+          message: meta.message,
+          url: meta.url,
+          campaign_id: meta.campaignId ?? null,
+          entityType: meta.entityType ?? null,
+          entityId: meta.entityId ?? null,
+        };
+      });
+      void dispatchForNotifications(payloads).catch((err) => {
+        console.error('[push] automatic dispatch failed:', err.code || '', err.message);
+      });
+    }
+
+    return { created: inserted.length };
   } catch (err) {
     console.error('[notify] failed:', err.code || '', err.message);
     return { created: 0 };

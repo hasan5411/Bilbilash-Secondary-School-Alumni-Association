@@ -4,6 +4,7 @@ import { api } from '../api/client.js';
 import { Card, Input, Select, Textarea, Button, Spinner, Alert, PageHeader, BLOOD_GROUPS } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { completionColor } from '../utils/completion.js';
+import PushSettingsCard from '../components/PushSettingsCard.jsx';
 
 const taka = (n) => `৳${Number(n).toLocaleString('en-US')}`;
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -347,6 +348,8 @@ export default function Profile() {
           <div className="sm:col-span-2"><Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button></div>
         </form>
       </Card>
+
+      <PushSettingsCard />
 
       <ContributionCard />
     </div>

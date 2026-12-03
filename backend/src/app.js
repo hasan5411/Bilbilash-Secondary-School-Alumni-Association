@@ -24,6 +24,8 @@ import paymentRoutes from './routes/paymentRoutes.js';
 import statsRoutes from './routes/statsRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
 import contributionRoutes from './routes/contributionRoutes.js';
+import pushRoutes from './routes/pushRoutes.js';
+import adminPushRoutes from './routes/adminPushRoutes.js';
 import internalRoutes from './routes/internalRoutes.js';
 
 export function createApp() {
@@ -89,6 +91,8 @@ export function createApp() {
   app.use('/api/stats', statsRoutes);
   app.use('/api/analytics', analyticsRoutes);
   app.use('/api/contributions', contributionRoutes);
+  app.use('/api/push', pushRoutes);
+  app.use('/api/admin/push', adminPushRoutes);
   // Machine-only endpoints (CRON_SECRET protected). Not a public business API.
   app.use('/api/internal', internalRoutes);
 
