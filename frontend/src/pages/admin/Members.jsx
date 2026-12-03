@@ -1,6 +1,8 @@
 import Avatar from '../../components/Avatar.jsx';
 import { useEffect, useMemo, useState } from 'react';
+import { createRoot } from 'react-dom/client';
 import { api } from '../../api/client.js';
+import { downloadPdfFromElement } from '../../lib/pdfExport.js';
 import { Card, Button, Input, Spinner, Alert, PageHeader, Badge, EmptyState } from '../../components/ui.jsx';
 
 function DetailRow({ label, children }) {
@@ -99,6 +101,60 @@ const PAYMENT_STATUS = {
 const STATUS_ORDER = ['regular', 'due', 'never_paid', 'not_configured'];
 const UNKNOWN_STATUS = PAYMENT_STATUS.not_configured;
 
+// Shared by the browser print sheet and the in-page PDF export, so both show
+// exactly the same header, legend and rows.
+export function MemberPrintSheet({ rows, counts, scopeLabel, printedAt, statusMeta }) {
+  return (
+    <div className="print-keep-colors bg-white">
+      <div className="border-b-2 border-slate-800 pb-2 text-center">
+        <h2 className="text-lg font-bold uppercase">Bilbilash Secondary School Alumni Association</h2>
+        <p className="text-sm font-semibold uppercase tracking-wide">Member Information</p>
+        <p className="mt-1 text-xs">{scopeLabel} · {rows.length} member(s)</p>
+        <p className="text-xs">Printed on {printedAt}</p>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px]">
+        {STATUS_ORDER.map((key) => (
+          <span key={key} className="inline-flex items-center gap-1">
+            <span
+              className="inline-block h-2.5 w-2.5 border border-slate-400"
+              style={{ backgroundColor: statusMeta(key).bg }}
+            />
+            <span>{statusMeta(key).label} ({counts[key]})</span>
+          </span>
+        ))}
+      </div>
+
+      <table className="mt-3 w-full border-collapse text-[11px]">
+        <thead>
+          <tr>
+            <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">#</th>
+            <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">Member name</th>
+            <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">Email</th>
+            <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">SSC batch</th>
+            <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">Profession</th>
+            <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">Institute</th>
+            <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">Payment status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ u, meta }, i) => (
+            <tr key={u.user_id} style={meta ? { backgroundColor: meta.bg } : undefined}>
+              <td className="border border-slate-500 px-1.5 py-1">{i + 1}</td>
+              <td className="border border-slate-500 px-1.5 py-1 font-medium">{u.first_name} {u.last_name}</td>
+              <td className="border border-slate-500 px-1.5 py-1">{u.email}</td>
+              <td className="border border-slate-500 px-1.5 py-1">{u.ssc_batch ?? '—'}</td>
+              <td className="border border-slate-500 px-1.5 py-1">{u.profession || '—'}</td>
+              <td className="border border-slate-500 px-1.5 py-1">{u.institute || '—'}</td>
+              <td className="border border-slate-500 px-1.5 py-1">{meta ? meta.label : 'Status unavailable'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function Members() {
   const [users, setUsers] = useState(null);
   const [statusOf, setStatusOf] = useState(null); // Map(user_id -> status key)
@@ -106,6 +162,8 @@ export default function Members() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
+  const [downloading, setDownloading] = useState(false);
+  const [pdfError, setPdfError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -158,17 +216,63 @@ export default function Members() {
   const scopeLabel = search.trim() ? `Filtered: “${search.trim()}”` : 'All members';
   const canPrint = Boolean(users) && filtered.length > 0;
 
+  const printRows = filtered.map((u) => {
+    const key = colourKeyOf(u);
+    return { u, meta: key ? statusMeta(key) : null };
+  });
+
+  async function handleDownloadPdf() {
+    if (!filtered.length) return;
+    setPdfError('');
+    setDownloading(true);
+
+    // Render the same sheet off-screen, capture it, then remove it. 688px is
+    // A4's printable width at 96dpi (182mm); pdfExport adds the 14mm margins.
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;width:688px;background:#ffffff;';
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    try {
+      root.render(
+        <MemberPrintSheet
+          rows={printRows}
+          counts={counts}
+          scopeLabel={scopeLabel}
+          printedAt={printedAt}
+          statusMeta={statusMeta}
+        />
+      );
+      await downloadPdfFromElement(host, `BSSAA-members-${new Date().toISOString().slice(0, 10)}.pdf`);
+    } catch (e) {
+      setPdfError(e?.message || 'Could not create the PDF.');
+    } finally {
+      root.unmount();
+      host.remove();
+      setDownloading(false);
+    }
+  }
+
   return (
     <div>
       <PageHeader title="Member Information" subtitle="Complete registered information for every account. Admin & Authority only.">
-        <Button
-          variant="outline"
-          onClick={() => window.print()}
-          disabled={!canPrint}
-          title={canPrint ? 'Print the displayed members / Save as PDF' : 'Nothing to print'}
-        >
-          Print / Save as PDF
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={handleDownloadPdf}
+            disabled={!canPrint || downloading}
+            title={canPrint ? 'Download the displayed members as a PDF file' : 'Nothing to download'}
+          >
+            {downloading ? 'Preparing PDF…' : 'Download PDF'}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => window.print()}
+            disabled={!canPrint}
+            title={canPrint ? 'Print the displayed members' : 'Nothing to print'}
+          >
+            Print
+          </Button>
+        </div>
       </PageHeader>
 
       {error && <Alert kind="error">{error}</Alert>}
@@ -177,6 +281,7 @@ export default function Members() {
           Payment status could not be loaded ({statusError}). Member records are shown without status colours.
         </Alert>
       )}
+      {pdfError && <Alert kind="error">PDF could not be created: {pdfError}</Alert>}
       {!users && !error && <Spinner />}
 
       {users && (
@@ -258,63 +363,21 @@ export default function Members() {
       )}
 
       {/*
-       * Print sheet — same mechanism as Event Management: the browser's native
-       * Print / Save as PDF does the work (no PDF dependency), using the shared
+       * Print sheet used by the browser's own Print (Ctrl+P): shared
        * .print-sheet rules in index.css (@page A4, thead repeats, rows never
-       * split). Hidden on screen; .print-sheet becomes visible in print. Printing
-       * only reads state — the page itself is never modified.
+       * split). Hidden on screen; .print-sheet becomes visible in print.
+       * The "Download PDF" button renders the same component off-screen and
+       * captures it, so both paths show identical content.
        */}
       {canPrint && (
         <div className="print-sheet hidden print:block">
-          <div className="print-keep-colors border-b-2 border-slate-800 pb-2 text-center">
-            <h2 className="text-lg font-bold uppercase">Bilbilash Secondary School Alumni Association</h2>
-            <p className="text-sm font-semibold uppercase tracking-wide">Member Information</p>
-            <p className="mt-1 text-xs">{scopeLabel} · {filtered.length} member(s)</p>
-            <p className="text-xs">Printed on {printedAt}</p>
-          </div>
-
-          <div className="print-keep-colors mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px]">
-            {STATUS_ORDER.map((key) => (
-              <span key={key} className="inline-flex items-center gap-1">
-                <span
-                  className="inline-block h-2.5 w-2.5 border border-slate-400"
-                  style={{ backgroundColor: statusMeta(key).bg }}
-                />
-                <span>{statusMeta(key).label} ({counts[key]})</span>
-              </span>
-            ))}
-          </div>
-
-          <table className="print-keep-colors mt-3 w-full border-collapse text-[11px]">
-            <thead>
-              <tr>
-                <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">#</th>
-                <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">Member name</th>
-                <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">Email</th>
-                <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">SSC batch</th>
-                <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">Profession</th>
-                <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">Institute</th>
-                <th className="border border-slate-500 px-1.5 py-1 text-left font-semibold">Payment status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((u, i) => {
-                const key = colourKeyOf(u);
-                const meta = key ? statusMeta(key) : null;
-                return (
-                  <tr key={u.user_id} style={meta ? { backgroundColor: meta.bg } : undefined}>
-                    <td className="border border-slate-500 px-1.5 py-1">{i + 1}</td>
-                    <td className="border border-slate-500 px-1.5 py-1 font-medium">{u.first_name} {u.last_name}</td>
-                    <td className="border border-slate-500 px-1.5 py-1">{u.email}</td>
-                    <td className="border border-slate-500 px-1.5 py-1">{u.ssc_batch ?? '—'}</td>
-                    <td className="border border-slate-500 px-1.5 py-1">{u.profession || '—'}</td>
-                    <td className="border border-slate-500 px-1.5 py-1">{u.institute || '—'}</td>
-                    <td className="border border-slate-500 px-1.5 py-1">{meta ? meta.label : 'Status unavailable'}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <MemberPrintSheet
+            rows={printRows}
+            counts={counts}
+            scopeLabel={scopeLabel}
+            printedAt={printedAt}
+            statusMeta={statusMeta}
+          />
         </div>
       )}
 
