@@ -5,7 +5,7 @@
  * intercepted, so authenticated data (tokens, profiles, payments, admin data)
  * always goes to the network.
  */
-const CACHE_VERSION = 'bssaa-static-v1';
+const CACHE_VERSION = 'bssaa-static-v2';
 
 const PRECACHE_URLS = [
   '/',
