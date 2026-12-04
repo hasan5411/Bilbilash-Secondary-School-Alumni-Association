@@ -4,6 +4,7 @@ import { useAuth } from './context/AuthContext.jsx';
 import { Spinner, Button } from './components/ui.jsx';
 import NotificationBell from './components/NotificationBell.jsx';
 import Footer from './components/Footer.jsx';
+import PushOnboarding from './components/PushOnboarding.jsx';
 import logo from './assets/bilbilash-logo.png';
 
 import Home from './pages/Home.jsx';
@@ -166,6 +167,7 @@ export default function App() {
         </React.Suspense>
       </main>
       <Footer />
+      <PushOnboarding />
     </div>
   );
 }

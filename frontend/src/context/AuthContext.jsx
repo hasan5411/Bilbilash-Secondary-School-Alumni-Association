@@ -8,6 +8,11 @@ export function AuthProvider({ children }) {
     try { return JSON.parse(localStorage.getItem('user') || 'null'); } catch { return null; }
   });
   const [loading, setLoading] = useState(false);
+  // False only while a stored session is being re-validated against /me, so
+  // consumers (push onboarding) never act on a cached-but-unverified user.
+  const [authReady, setAuthReady] = useState(() => {
+    try { return !localStorage.getItem('token'); } catch { return true; }
+  });
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -28,6 +33,7 @@ export function AuthProvider({ children }) {
       localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify(nextUser));
       setUser(nextUser);
+      setAuthReady(true);
       return nextUser;
     } catch (err) {
       // A rejected login (wrong password, pending/rejected/deactivated
@@ -56,6 +62,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);
+    setAuthReady(true);
   }, []);
 
   const refreshUser = useCallback(async () => {
@@ -71,8 +78,10 @@ export function AuthProvider({ children }) {
   // The backend re-reads the role per request, so /me returns the CURRENT role
   // even after a promotion/demotion done in another session — no re-login needed.
   useEffect(() => {
-    if (!localStorage.getItem('token')) return;
-    refreshUser();
+    let stored = null;
+    try { stored = localStorage.getItem('token'); } catch { /* storage disabled */ }
+    if (!stored) { setAuthReady(true); return; }
+    refreshUser().finally(() => setAuthReady(true));
   }, [refreshUser]);
 
   const role = user?.role || null;
@@ -82,7 +91,7 @@ export function AuthProvider({ children }) {
   const isAuthority = role === 'AUTHORITY';
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, login, register, logout, refreshUser, role, isMember, isAdmin, isAuthority }}>
+    <AuthContext.Provider value={{ user, setUser, loading, authReady, login, register, logout, refreshUser, role, isMember, isAdmin, isAuthority }}>
       {children}
     </AuthContext.Provider>
   );
