@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import emblem from '../assets/bilbilash-emblem.png';
+import emblemWebp from '../assets/bilbilash-emblem.webp';
+import emblemPng from '../assets/bilbilash-emblem.png';
 
 const FACEBOOK_URL = 'https://www.facebook.com/share/g/1F9UbsYEn5/';
 const LINKEDIN_URL = 'https://linkedin.com/company/your-alumni';
@@ -80,7 +81,10 @@ export default function Footer() {
           <div className="sm:col-span-2 lg:col-span-1">
             <div className="flex items-center gap-3">
               <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow">
-                <img src={emblem} alt="Bilbilash Secondary School Students Community Alumni Association emblem" className="h-full w-full object-contain" />
+                <picture className="block h-full w-full">
+                  <source srcSet={emblemWebp} type="image/webp" />
+                  <img src={emblemPng} alt="Bilbilash Secondary School Students Community Alumni Association emblem" width={680} height={664} loading="lazy" decoding="async" className="h-full w-full object-contain" />
+                </picture>
               </span>
               <div>
                 <p className="text-base font-bold leading-tight text-white">Bilbilash Secondary School</p>

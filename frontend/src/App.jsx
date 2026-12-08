@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Routes, Route, NavLink, Link, useNavigate, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.jsx';
@@ -6,44 +6,47 @@ import { Spinner, Button } from './components/ui.jsx';
 import NotificationBell from './components/NotificationBell.jsx';
 import Footer from './components/Footer.jsx';
 import PushOnboarding from './components/PushOnboarding.jsx';
-import logo from './assets/bilbilash-logo.png';
+import { RouteErrorBoundary } from './components/RouteErrorBoundary.js';
+import logoWebp from './assets/bilbilash-logo.webp';
+import logoPng from './assets/bilbilash-logo.png';
 
-import Home from './pages/Home.jsx';
-import Login from './pages/Login.jsx';
-import Register from './pages/Register.jsx';
-import ForgotPassword from './pages/ForgotPassword.jsx';
-import ResetPassword from './pages/ResetPassword.jsx';
-import Directory from './pages/Directory.jsx';
-import PublicProfile from './pages/PublicProfile.jsx';
-import Notices from './pages/Notices.jsx';
-import Teachers from './pages/Teachers.jsx';
-import TeacherDetails from './pages/TeacherDetails.jsx';
-import HelpRequests from './pages/HelpRequests.jsx';
-import Jobs from './pages/Jobs.jsx';
-import JobDetail from './pages/JobDetail.jsx';
-import MyApplications from './pages/MyApplications.jsx';
-import Events from './pages/Events.jsx';
-import MyEventRegistrations from './pages/MyEventRegistrations.jsx';
-import Visions from './pages/Visions.jsx';
-import Polls from './pages/Polls.jsx';
-import Gallery from './pages/Gallery.jsx';
-import Profile from './pages/Profile.jsx';
-import Payments from './pages/Payments.jsx';
-import Analytics from './pages/analytics/Analytics.jsx';
-import Notifications from './pages/Notifications.jsx';
-import AdminApprovals from './pages/admin/Approvals.jsx';
-import AdminUsers from './pages/admin/Users.jsx';
-import AdminMembers from './pages/admin/Members.jsx';
-import AdminPayments from './pages/admin/Payments.jsx';
-import AdminModeration from './pages/admin/Moderation.jsx';
-import AdminEventsManage from './pages/admin/EventsManage.jsx';
-import AdminPollsManage from './pages/admin/PollsManage.jsx';
-import AdminNoticesManage from './pages/admin/NoticesManage.jsx';
-import AdminTeachersManage from './pages/admin/TeachersManage.jsx';
-import AdminIdeasManage from './pages/admin/IdeasManage.jsx';
-import AdminHelpManage from './pages/admin/HelpManage.jsx';
-import AdminPushManage from './pages/admin/PushManage.jsx';
-import Stats from './pages/admin/Stats.jsx';
+
+const Home = lazy(() => import('./pages/Home.jsx'));
+const Login = lazy(() => import('./pages/Login.jsx'));
+const Register = lazy(() => import('./pages/Register.jsx'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'));
+const Directory = lazy(() => import('./pages/Directory.jsx'));
+const PublicProfile = lazy(() => import('./pages/PublicProfile.jsx'));
+const Notices = lazy(() => import('./pages/Notices.jsx'));
+const Teachers = lazy(() => import('./pages/Teachers.jsx'));
+const TeacherDetails = lazy(() => import('./pages/TeacherDetails.jsx'));
+const HelpRequests = lazy(() => import('./pages/HelpRequests.jsx'));
+const Jobs = lazy(() => import('./pages/Jobs.jsx'));
+const JobDetail = lazy(() => import('./pages/JobDetail.jsx'));
+const MyApplications = lazy(() => import('./pages/MyApplications.jsx'));
+const Events = lazy(() => import('./pages/Events.jsx'));
+const MyEventRegistrations = lazy(() => import('./pages/MyEventRegistrations.jsx'));
+const Visions = lazy(() => import('./pages/Visions.jsx'));
+const Polls = lazy(() => import('./pages/Polls.jsx'));
+const Gallery = lazy(() => import('./pages/Gallery.jsx'));
+const Profile = lazy(() => import('./pages/Profile.jsx'));
+const Payments = lazy(() => import('./pages/Payments.jsx'));
+const Analytics = lazy(() => import('./pages/analytics/Analytics.jsx'));
+const Notifications = lazy(() => import('./pages/Notifications.jsx'));
+const AdminApprovals = lazy(() => import('./pages/admin/Approvals.jsx'));
+const AdminUsers = lazy(() => import('./pages/admin/Users.jsx'));
+const AdminMembers = lazy(() => import('./pages/admin/Members.jsx'));
+const AdminPayments = lazy(() => import('./pages/admin/Payments.jsx'));
+const AdminModeration = lazy(() => import('./pages/admin/Moderation.jsx'));
+const AdminEventsManage = lazy(() => import('./pages/admin/EventsManage.jsx'));
+const AdminPollsManage = lazy(() => import('./pages/admin/PollsManage.jsx'));
+const AdminNoticesManage = lazy(() => import('./pages/admin/NoticesManage.jsx'));
+const AdminTeachersManage = lazy(() => import('./pages/admin/TeachersManage.jsx'));
+const AdminIdeasManage = lazy(() => import('./pages/admin/IdeasManage.jsx'));
+const AdminHelpManage = lazy(() => import('./pages/admin/HelpManage.jsx'));
+const AdminPushManage = lazy(() => import('./pages/admin/PushManage.jsx'));
+const Stats = lazy(() => import('./pages/admin/Stats.jsx'));
 
 function Navbar() {
   const { user, logout, role, isAdmin, isMember } = useAuth();
@@ -93,16 +96,19 @@ function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-ice/90 backdrop-blur">
       <nav className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-3" aria-label="Main navigation">
-        <div className="flex w-full items-center gap-2 md:w-auto">
-          <Link to="/" className="mr-3 flex min-w-0 items-center gap-2" onClick={closeMenu}>
-          <img src={logo} alt="Bilbilash Alumni Association logo" className="h-9 w-9 rounded-lg object-contain" />
+        <div className="flex w-full items-center gap-2 md:contents">
+          <Link to="/" className="mr-3 flex min-w-0 items-center gap-2 md:order-1" onClick={closeMenu}>
+          <picture className="h-9 w-9 shrink-0">
+            <source srcSet={logoWebp} type="image/webp" />
+            <img src={logoPng} alt="Bilbilash Alumni Association logo" width={1536} height={1024} decoding="async" className="h-9 w-9 rounded-lg object-contain" />
+          </picture>
             <span className="truncate text-base font-bold text-slate-800 sm:text-lg">Bilbilash Alumni</span>
           </Link>
-          <div className="ml-auto flex items-center gap-1 md:hidden">
+          <div className="ml-auto flex items-center gap-1 md:order-3 md:ml-auto md:gap-2">
             {user && <NotificationBell />}
             <button
               type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:hidden"
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation-drawer"
@@ -119,24 +125,21 @@ function Navbar() {
                 </svg>
               )}
             </button>
+            {user ? (
+              <div className="hidden items-center gap-2 md:flex">
+                <NavLink to="/profile" className={link}>{user.first_name} <span className="ml-1 rounded bg-sun/30 px-1.5 py-0.5 text-[10px] font-bold uppercase">{role}</span></NavLink>
+                <Button variant="ghost" onClick={() => { logout(); navigate('/'); }}>Logout</Button>
+              </div>
+            ) : (
+              <div className="hidden items-center gap-1 md:flex">
+                <NavLink to="/login" className={link}>Login</NavLink>
+                <NavLink to="/register" className={link}>Register</NavLink>
+              </div>
+            )}
           </div>
         </div>
-        <div className="hidden flex-wrap items-center gap-1 md:flex">
+        <div className="hidden flex-wrap items-center gap-1 md:order-2 md:flex">
           {navItems}
-        </div>
-        <div className="ml-auto hidden items-center gap-2 md:flex">
-          {user ? (
-            <>
-              <NotificationBell />
-              <NavLink to="/profile" className={link}>{user.first_name} <span className="ml-1 rounded bg-sun/30 px-1.5 py-0.5 text-[10px] font-bold uppercase">{role}</span></NavLink>
-              <Button variant="ghost" onClick={() => { logout(); navigate('/'); }}>Logout</Button>
-            </>
-          ) : (
-            <>
-              <NavLink to="/login" className={link}>Login</NavLink>
-              <NavLink to="/register" className={link}>Register</NavLink>
-            </>
-          )}
         </div>
       </nav>
       {menuOpen && createPortal(
@@ -220,53 +223,55 @@ export default function App() {
     <div className="min-h-screen">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-6">
-        <React.Suspense fallback={<Spinner />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/directory" element={<Directory />} />
-            <Route path="/directory/:id" element={<RequireRole min="VISITOR" approved><PublicProfile /></RequireRole>} />
-            <Route path="/notices" element={<Notices />} />
-            <Route path="/teachers" element={<Teachers />} />
-            <Route path="/teachers/:id" element={<TeacherDetails />} />
-            <Route path="/jobs" element={<RequireRole min="VISITOR"><Jobs /></RequireRole>} />
-            <Route path="/jobs/:id" element={<RequireRole min="VISITOR"><JobDetail /></RequireRole>} />
-            <Route path="/my-applications" element={<RequireRole min="VISITOR"><MyApplications /></RequireRole>} />
-            <Route path="/events" element={<RequireRole min="VISITOR"><Events /></RequireRole>} />
-            <Route path="/my-registrations" element={<RequireRole min="VISITOR"><MyEventRegistrations /></RequireRole>} />
-            <Route path="/visions" element={<RequireRole min="MEMBER"><Visions /></RequireRole>} />
-            <Route path="/help" element={<RequireRole min="MEMBER"><HelpRequests /></RequireRole>} />
-            <Route path="/polls" element={<RequireRole min="MEMBER"><Polls /></RequireRole>} />
-            <Route path="/gallery" element={<RequireRole min="VISITOR"><Gallery /></RequireRole>} />
-            <Route path="/profile" element={<RequireRole min="VISITOR"><Profile /></RequireRole>} />
-            <Route path="/payments" element={<RequireRole min="MEMBER"><Payments /></RequireRole>} />
-            {/* Analytics: approved members and above only (backend enforces the same rule). */}
-            <Route path="/analytics" element={<RequireRole min="MEMBER" approved><Analytics /></RequireRole>} />
-            <Route path="/notifications" element={<RequireRole min="VISITOR"><Notifications /></RequireRole>} />
+        <RouteErrorBoundary>
+          <React.Suspense fallback={<Spinner />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/directory" element={<Directory />} />
+              <Route path="/directory/:id" element={<RequireRole min="VISITOR" approved><PublicProfile /></RequireRole>} />
+              <Route path="/notices" element={<Notices />} />
+              <Route path="/teachers" element={<Teachers />} />
+              <Route path="/teachers/:id" element={<TeacherDetails />} />
+              <Route path="/jobs" element={<RequireRole min="VISITOR"><Jobs /></RequireRole>} />
+              <Route path="/jobs/:id" element={<RequireRole min="VISITOR"><JobDetail /></RequireRole>} />
+              <Route path="/my-applications" element={<RequireRole min="VISITOR"><MyApplications /></RequireRole>} />
+              <Route path="/events" element={<RequireRole min="VISITOR"><Events /></RequireRole>} />
+              <Route path="/my-registrations" element={<RequireRole min="VISITOR"><MyEventRegistrations /></RequireRole>} />
+              <Route path="/visions" element={<RequireRole min="MEMBER"><Visions /></RequireRole>} />
+              <Route path="/help" element={<RequireRole min="MEMBER"><HelpRequests /></RequireRole>} />
+              <Route path="/polls" element={<RequireRole min="MEMBER"><Polls /></RequireRole>} />
+              <Route path="/gallery" element={<RequireRole min="VISITOR"><Gallery /></RequireRole>} />
+              <Route path="/profile" element={<RequireRole min="VISITOR"><Profile /></RequireRole>} />
+              <Route path="/payments" element={<RequireRole min="MEMBER"><Payments /></RequireRole>} />
+              {/* Analytics: approved members and above only (backend enforces the same rule). */}
+              <Route path="/analytics" element={<RequireRole min="MEMBER" approved><Analytics /></RequireRole>} />
+              <Route path="/notifications" element={<RequireRole min="VISITOR"><Notifications /></RequireRole>} />
 
-            <Route path="/admin" element={<RequireRole min="ADMIN"><Stats /></RequireRole>} />
-            <Route path="/admin/approvals" element={<RequireRole min="ADMIN"><AdminApprovals /></RequireRole>} />
-            <Route path="/admin/users" element={<RequireRole min="ADMIN"><AdminUsers /></RequireRole>} />
-            <Route path="/admin/members" element={<RequireRole min="ADMIN"><AdminMembers /></RequireRole>} />
-            <Route path="/admin/payments" element={<RequireRole min="ADMIN"><AdminPayments /></RequireRole>} />
-            <Route path="/admin/moderation" element={<RequireRole min="ADMIN"><AdminModeration /></RequireRole>} />
-            <Route path="/admin/events" element={<RequireRole min="ADMIN"><AdminEventsManage /></RequireRole>} />
-            <Route path="/admin/polls" element={<RequireRole min="ADMIN"><AdminPollsManage /></RequireRole>} />
-            <Route path="/admin/notices" element={<RequireRole min="ADMIN"><AdminNoticesManage /></RequireRole>} />
-            <Route path="/admin/teachers" element={<RequireRole min="ADMIN"><AdminTeachersManage /></RequireRole>} />
-            {/* Management entry points from the Administration Dashboard. Both reuse the
-                existing Vision & Ideas / Help Requests pages, whose admin actions are
-                already gated by isAdmin exactly as before. */}
-            <Route path="/admin/ideas" element={<RequireRole min="ADMIN"><AdminIdeasManage /></RequireRole>} />
-            <Route path="/admin/help" element={<RequireRole min="ADMIN"><AdminHelpManage /></RequireRole>} />
-            <Route path="/admin/push" element={<RequireRole min="ADMIN"><AdminPushManage /></RequireRole>} />
+              <Route path="/admin" element={<RequireRole min="ADMIN"><Stats /></RequireRole>} />
+              <Route path="/admin/approvals" element={<RequireRole min="ADMIN"><AdminApprovals /></RequireRole>} />
+              <Route path="/admin/users" element={<RequireRole min="ADMIN"><AdminUsers /></RequireRole>} />
+              <Route path="/admin/members" element={<RequireRole min="ADMIN"><AdminMembers /></RequireRole>} />
+              <Route path="/admin/payments" element={<RequireRole min="ADMIN"><AdminPayments /></RequireRole>} />
+              <Route path="/admin/moderation" element={<RequireRole min="ADMIN"><AdminModeration /></RequireRole>} />
+              <Route path="/admin/events" element={<RequireRole min="ADMIN"><AdminEventsManage /></RequireRole>} />
+              <Route path="/admin/polls" element={<RequireRole min="ADMIN"><AdminPollsManage /></RequireRole>} />
+              <Route path="/admin/notices" element={<RequireRole min="ADMIN"><AdminNoticesManage /></RequireRole>} />
+              <Route path="/admin/teachers" element={<RequireRole min="ADMIN"><AdminTeachersManage /></RequireRole>} />
+              {/* Management entry points from the Administration Dashboard. Both reuse the
+                  existing Vision & Ideas / Help Requests pages, whose admin actions are
+                  already gated by isAdmin exactly as before. */}
+              <Route path="/admin/ideas" element={<RequireRole min="ADMIN"><AdminIdeasManage /></RequireRole>} />
+              <Route path="/admin/help" element={<RequireRole min="ADMIN"><AdminHelpManage /></RequireRole>} />
+              <Route path="/admin/push" element={<RequireRole min="ADMIN"><AdminPushManage /></RequireRole>} />
 
-            <Route path="*" element={<div className="py-20 text-center text-slate-500">Page not found</div>} />
-          </Routes>
-        </React.Suspense>
+              <Route path="*" element={<div className="py-20 text-center text-slate-500">Page not found</div>} />
+            </Routes>
+          </React.Suspense>
+        </RouteErrorBoundary>
       </main>
       <Footer />
       <PushOnboarding />

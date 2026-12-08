@@ -169,7 +169,7 @@ export default function Home() {
 
           <div>
             <div className="overflow-hidden rounded-3xl border-l-4 border-t-4 border-brand-dark">
-              <img src={heroImg} alt="Once a BSSian Always a BSSian — Bilbilash Secondary School" className="w-full object-cover" />
+              <img src={heroImg} alt="Once a BSSian Always a BSSian — Bilbilash Secondary School" width={936} height={432} loading="eager" fetchPriority="high" decoding="async" className="w-full object-cover" />
             </div>
           </div>
         </div>
